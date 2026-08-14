@@ -1,0 +1,215 @@
+/* ============================================================
+   FILE: assets/css/style.css
+   BloodLink KUET — Design System
+   ============================================================ */
+
+/* ── Fonts & Root Variables ─────────────────────────────────── */
+:root {
+  --danger:      #dc3545;
+  --danger-dark: #b02a37;
+  --danger-soft: rgba(220,53,69,.10);
+  --success:     #198754;
+  --muted:       #6c757d;
+  --card-radius: 0.75rem;
+  --transition:  0.22s ease;
+  --font:        'Inter', system-ui, -apple-system, sans-serif;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+body {
+  font-family: var(--font);
+  font-size: 15px;
+  color: #212529;
+  background: #f8f9fa;
+}
+
+/* ── Hero Section ──────────────────────────────────────────── */
+.hero-section {
+  background: linear-gradient(135deg, #dc3545 0%, #a71d2a 60%, #7a0d1a 100%);
+  position: relative;
+  overflow: hidden;
+}
+
+.hero-section::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse at 20% 50%, rgba(255,255,255,.08) 0%, transparent 60%),
+    radial-gradient(ellipse at 80% 20%, rgba(255,255,255,.06) 0%, transparent 50%);
+  pointer-events: none;
+}
+
+.hero-section .container { position: relative; z-index: 1; }
+
+/* ── Navbar ────────────────────────────────────────────────── */
+#main-navbar { font-weight: 500; }
+#main-navbar .nav-link {
+  padding: .45rem .75rem;
+  border-radius: .4rem;
+  transition: background var(--transition);
+}
+#main-navbar .nav-link:hover,
+#main-navbar .nav-link.active {
+  background: rgba(255,255,255,.18);
+}
+.blood-icon { font-size: 1.1rem; }
+
+/* ── Blood Filter Buttons ───────────────────────────────────── */
+.blood-filter-btn {
+  display: inline-block;
+  padding: .35rem .9rem;
+  border-radius: 2rem;
+  font-size: .82rem;
+  font-weight: 600;
+  border: 2px solid #dc3545;
+  color: #dc3545;
+  background: transparent;
+  text-decoration: none;
+  transition: all var(--transition);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.blood-filter-btn:hover,
+.blood-filter-btn.active {
+  background: #dc3545;
+  color: #fff;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(220,53,69,.35);
+}
+
+/* ── Donor Cards ────────────────────────────────────────────── */
+.donor-card {
+  border-radius: var(--card-radius) !important;
+  transition: transform var(--transition), box-shadow var(--transition);
+}
+.donor-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 12px 32px rgba(220,53,69,.14) !important;
+}
+
+/* ── Hospital Card ──────────────────────────────────────────── */
+.hospital-card-icon {
+  border-radius: .5rem;
+  background: var(--danger-soft);
+}
+
+/* ── Stats Section ──────────────────────────────────────────── */
+.stats .stat-item {
+  padding: .75rem;
+  border-radius: .5rem;
+  transition: background var(--transition);
+}
+.stats .stat-item:hover { background: #fef2f2; }
+
+/* ── Admin stat card hover ──────────────────────────────────── */
+.stat-card-hover {
+  transition: transform var(--transition), box-shadow var(--transition);
+}
+.stat-card-hover:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 8px 24px rgba(0,0,0,.10) !important;
+}
+
+/* ── Buttons ────────────────────────────────────────────────── */
+.btn {
+  font-weight: 500;
+  transition: all var(--transition);
+}
+.btn-danger {
+  background: linear-gradient(135deg, #dc3545, #b02a37);
+  border-color: #b02a37;
+}
+.btn-danger:hover {
+  background: linear-gradient(135deg, #c82333, #96222d);
+  border-color: #96222d;
+  box-shadow: 0 4px 14px rgba(220,53,69,.4);
+  transform: translateY(-1px);
+}
+.submit-btn { letter-spacing: .3px; }
+
+/* ── Form Controls ──────────────────────────────────────────── */
+.form-control:focus,
+.form-select:focus {
+  border-color: #dc3545;
+  box-shadow: 0 0 0 .2rem rgba(220,53,69,.2);
+}
+
+/* ── Badges ─────────────────────────────────────────────────── */
+.badge { font-weight: 600; }
+
+/* ── Cards general ──────────────────────────────────────────── */
+.card { border-radius: var(--card-radius) !important; }
+
+/* ── Text gradient ──────────────────────────────────────────── */
+.text-gradient-red {
+  background: linear-gradient(135deg, #dc3545, #ff6b6b);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+/* ── Blood pulse animation ──────────────────────────────────── */
+@keyframes bloodPulse {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50%       { transform: scale(1.18); opacity: .8; }
+}
+.blood-pulse { animation: bloodPulse 2s ease-in-out infinite; display: inline-block; }
+
+/* ── Scroll-reveal animations ────────────────────────────────── */
+.reveal {
+  opacity: 0;
+  transform: translateY(24px);
+  transition: opacity .55s ease, transform .55s ease;
+}
+.reveal.visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+.reveal-left {
+  opacity: 0;
+  transform: translateX(-24px);
+  transition: opacity .55s ease, transform .55s ease;
+}
+.reveal-left.visible {
+  opacity: 1;
+  transform: translateX(0);
+}
+
+/* ── Stagger children ───────────────────────────────────────── */
+.stagger-children > *:nth-child(1) { transition-delay: 0s; }
+.stagger-children > *:nth-child(2) { transition-delay: .12s; }
+.stagger-children > *:nth-child(3) { transition-delay: .24s; }
+.stagger-children > *:nth-child(4) { transition-delay: .36s; }
+
+/* ── Empty state ────────────────────────────────────────────── */
+.empty { color: var(--muted); padding: 3rem 0; }
+
+/* ── Footer ─────────────────────────────────────────────────── */
+footer { font-size: .85rem; }
+footer a:hover { color: #dc3545 !important; }
+
+/* ── Editing row highlight (admin table) ────────────────────── */
+.editing-row { background: #fff9f9 !important; }
+
+/* ── Table improvements ─────────────────────────────────────── */
+.table th { font-size: .82rem; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
+.table-hover tbody tr:hover { background-color: #fef8f8; }
+
+/* ── Navbar active underline ────────────────────────────────── */
+#main-navbar .nav-link.active::after {
+  display: none; /* using background highlight instead */
+}
+
+/* ── Responsive tweaks ──────────────────────────────────────── */
+@media (max-width: 576px) {
+  .hero-section { padding: 2.5rem 0; }
+  .display-5 { font-size: 1.65rem; }
+  .blood-filter-btn { font-size: .75rem; padding: .28rem .7rem; }
+  .stats .fw-bold.fs-3 { font-size: 1.4rem !important; }
+}
+
+@media (max-width: 768px) {
+  .container-fluid { padding-left: 1rem; padding-right: 1rem; }
+}

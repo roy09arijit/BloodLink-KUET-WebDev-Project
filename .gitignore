@@ -1,0 +1,28 @@
+# BloodLink KUET — .gitignore
+
+# OS files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# IDE / Editor files
+.vscode/
+.idea/
+*.sublime-workspace
+
+# PHP environment / sensitive config
+*.env
+.env.local
+
+# Composer (if ever used)
+vendor/
+composer.lock
+
+# Logs
+*.log
+error_log
+
+# XAMPP / local server temp files
+*.bak
+*.swp
+*~
