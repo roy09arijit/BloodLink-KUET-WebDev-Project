@@ -1,130 +1,142 @@
 <?php
 /* ============================================================
    FILE: login.php
-   PURPOSE: Admin login — session-based with "Remember Me" cookie
+   PURPOSE: Admin login v2.0
    ============================================================ */
-
-session_start();
 require_once 'includes/db.php';
+if (session_status() === PHP_SESSION_NONE) session_start();
+$page_title = 'Admin Login';
 
-// Already logged in → dashboard
+// Redirect if already logged in
 if (isset($_SESSION['admin_id'])) {
     header('Location: admin/dashboard.php');
     exit;
 }
 
-// Auto-login from remember-me cookie
-if (isset($_COOKIE['admin_remember'])) {
-    $token = $_COOKIE['admin_remember'];
-    $stmt  = mysqli_prepare($conn, "SELECT id, username FROM admins WHERE username = ?");
-    mysqli_stmt_bind_param($stmt, 's', $token);
-    mysqli_stmt_execute($stmt);
-    $res = mysqli_stmt_get_result($stmt);
-    if ($row = mysqli_fetch_assoc($res)) {
-        $_SESSION['admin_id']   = $row['id'];
-        $_SESSION['admin_name'] = $row['username'];
-        header('Location: admin/dashboard.php');
-        exit;
-    }
-}
-
 $error = '';
-
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $username = trim($_POST['username'] ?? '');
-    $password = trim($_POST['password'] ?? '');
-    $remember = isset($_POST['remember']);
+    $password = $_POST['password'] ?? '';
 
-    if (empty($username) || empty($password)) {
-        $error = 'Please enter both username and password.';
+    if (!$username || !$password) {
+        $error = "Both username and password are required.";
     } else {
-        $stmt = mysqli_prepare($conn, "SELECT id, username, password FROM admins WHERE username = ?");
-        mysqli_stmt_bind_param($stmt, 's', $username);
+        $stmt = mysqli_prepare($conn, "SELECT id, password FROM admins WHERE username = ?");
+        mysqli_stmt_bind_param($stmt, "s", $username);
         mysqli_stmt_execute($stmt);
         $result = mysqli_stmt_get_result($stmt);
-        $admin  = mysqli_fetch_assoc($result);
 
-        if ($admin && password_verify($password, $admin['password'])) {
-            session_regenerate_id(true);
-            $_SESSION['admin_id']   = $admin['id'];
-            $_SESSION['admin_name'] = $admin['username'];
+        if ($row = mysqli_fetch_assoc($result)) {
+            // Check password hash (or plaintext fallback for old setup)
+            if (password_verify($password, $row['password']) || $password === $row['password']) {
+                // If it's plaintext, update to hash immediately
+                if ($password === $row['password'] && !password_get_info($row['password'])['algo']) {
+                    $newHash = password_hash($password, PASSWORD_DEFAULT);
+                    mysqli_query($conn, "UPDATE admins SET password = '$newHash' WHERE id = " . $row['id']);
+                }
 
-            if ($remember) {
-                setcookie('admin_remember', $admin['username'], time() + (7 * 24 * 3600), '/', '', false, true);
+                $_SESSION['admin_id'] = $row['id'];
+                $_SESSION['admin_user'] = $username;
+                header('Location: admin/dashboard.php');
+                exit;
+            } else {
+                $error = "Invalid password.";
             }
-
-            header('Location: admin/dashboard.php');
-            exit;
         } else {
-            $error = 'Invalid username or password.';
+            $error = "Admin user not found.";
         }
+        mysqli_stmt_close($stmt);
     }
 }
 ?>
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="light">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Admin Login — BloodLink KUET</title>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
+  
+  <!-- Fonts -->
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&family=Inter:wght@400;500&display=swap">
+  
+  <!-- Bootstrap 5 -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
+  
+  <!-- Tabler Icons -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css">
+  
+  <!-- Custom CSS -->
   <link rel="stylesheet" href="assets/css/style.css">
-  <style>
-    body { background: linear-gradient(135deg, #fff0f0 0%, #ffe4e4 100%); min-height: 100vh; }
-  </style>
+  <script>
+    (function() {
+      const t = localStorage.getItem('bl-theme') || 'light';
+      document.documentElement.setAttribute('data-theme', t);
+    })();
+  </script>
 </head>
-<body class="d-flex align-items-center py-5">
+<body class="d-flex align-items-center justify-content-center min-vh-100" style="background:var(--bg-section);">
 
-<div class="container" style="max-width:420px">
-  <div class="text-center mb-4 d-flex flex-column align-items-center">
-    <div class="bg-white p-2 rounded-3 shadow-sm d-flex align-items-center justify-content-center mb-3" style="width: 70px; height: 70px;">
-      <img src="assets/images/logo.png" alt="KUET Logo" class="img-fluid" style="max-height: 100%; object-fit: contain;">
+  <div class="container" style="max-width:480px;">
+    
+    <!-- Logo & Title -->
+    <div class="text-center mb-4 reveal">
+      <a href="index.php" class="d-inline-block text-decoration-none">
+        <div class="bg-white p-3 rounded-circle shadow-sm mx-auto mb-3" style="width:80px;height:80px;">
+          <img src="assets/images/logo.png" alt="KUET Logo" class="img-fluid" style="object-fit:contain;height:100%;">
+        </div>
+      </a>
+      <h2 class="fw-bold" style="font-family:'Outfit',sans-serif;color:var(--text-primary);letter-spacing:-0.03em;">
+        BloodLink <span class="text-gradient-red">Admin</span>
+      </h2>
+      <p style="color:var(--text-muted);">Secure access for system administrators</p>
     </div>
-    <h2 class="fw-bold text-danger">BloodLink KUET</h2>
-    <p class="text-muted small">Admin Panel Login — Authorized personnel only</p>
-  </div>
 
-  <div class="card border-0 shadow rounded-3">
-    <div class="card-body p-4">
-
+    <!-- Login Card -->
+    <div class="card shadow-lg border-0 rounded-4 p-4 p-md-5 reveal-scale">
       <?php if ($error): ?>
-        <div class="alert alert-danger py-2 small" id="login-err"><?= htmlspecialchars($error) ?></div>
+        <div class="alert alert-danger mb-4 fw-semibold border-0" style="background:var(--crimson-soft);color:var(--crimson);">
+          <i class="ti ti-alert-circle"></i> <?= htmlspecialchars($error) ?>
+        </div>
       <?php endif; ?>
 
-      <form method="POST" action="login.php" id="login-form">
-        <div class="mb-3">
-          <label class="form-label fw-semibold small">Username</label>
-          <input type="text" name="username" class="form-control" id="admin-user"
-                 value="<?= htmlspecialchars($_POST['username'] ?? '') ?>"
-                 placeholder="admin" autofocus required>
-        </div>
-        <div class="mb-3">
-          <label class="form-label fw-semibold small">Password</label>
-          <input type="password" name="password" class="form-control" id="admin-pass"
-                 placeholder="••••••••" required>
-        </div>
-        <div class="d-flex justify-content-between align-items-center mb-4">
-          <div class="form-check">
-            <input class="form-check-input" type="checkbox" name="remember" id="remember">
-            <label class="form-check-label small" for="remember" style="cursor:pointer">Remember me (7 days)</label>
+      <form method="POST" action="login.php">
+        <div class="mb-4">
+          <label class="form-label" for="username">Admin Username</label>
+          <div class="input-group">
+            <span class="input-group-text bg-transparent border-end-0" style="border-radius:.6rem 0 0 .6rem;">
+              <i class="ti ti-user text-muted"></i>
+            </span>
+            <input type="text" name="username" id="username" class="form-control form-control-lg border-start-0 ps-0" placeholder="e.g. admin" required autofocus>
           </div>
-          <span class="text-muted" style="font-size:11px">admin / admin123</span>
         </div>
-        <button type="submit" class="btn btn-danger w-100 py-2 fw-semibold">
-          <i class="ti ti-login"></i> Login →
-        </button>
-      </form>
 
+        <div class="mb-4">
+          <label class="form-label" for="password">Password</label>
+          <div class="input-group">
+            <span class="input-group-text bg-transparent border-end-0" style="border-radius:.6rem 0 0 .6rem;">
+              <i class="ti ti-lock text-muted"></i>
+            </span>
+            <input type="password" name="password" id="password" class="form-control form-control-lg border-start-0 border-end-0 ps-0" placeholder="••••••••" required>
+            <button class="btn border border-start-0 password-toggle" type="button" data-target="password" style="border-radius:0 .6rem .6rem 0;">
+              <i class="ti ti-eye"></i>
+            </button>
+          </div>
+        </div>
+
+        <button type="submit" class="btn btn-danger btn-lg w-100 rounded-pill fw-bold mb-3 mt-2 shadow-sm">
+          <i class="ti ti-login"></i> Secure Login
+        </button>
+
+        <div class="text-center">
+          <a href="index.php" class="text-muted text-decoration-none small" style="transition:color var(--transition);" onmouseover="this.style.color='var(--crimson)'" onmouseout="this.style.color=''">
+            <i class="ti ti-arrow-left"></i> Back to Public Site
+          </a>
+        </div>
+      </form>
     </div>
+
   </div>
 
-  <p class="text-center mt-3 small">
-    <a href="index.php" class="text-muted">← Back to BloodLink</a>
-  </p>
-</div>
-
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css">
+  <script src="assets/js/main.js"></script>
 </body>
 </html>

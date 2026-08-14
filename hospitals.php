@@ -2,9 +2,11 @@
 /* ============================================================
    FILE: hospitals.php
    PURPOSE: Public hospital & blood bank listing
+   VERSION: 2.0
    ============================================================ */
 
 require_once 'includes/db.php';
+if (session_status() === PHP_SESSION_NONE) session_start();
 $page_title = 'Hospitals & Blood Banks';
 
 $filter_area = trim($_GET['area']   ?? '');
@@ -35,36 +37,38 @@ require_once 'includes/header.php';
 
 <div class="container py-5">
 
-  <div class="d-flex justify-content-between align-items-center mb-4">
+  <div class="d-flex justify-content-between align-items-start flex-wrap gap-3 mb-4">
     <div>
-      <h2 class="fw-bold mb-0"><i class="ti ti-building-hospital text-danger"></i> Hospitals &amp; Blood Banks</h2>
-      <p class="text-muted small mb-0">Khulna region — KUET area facilities</p>
+      <h1 class="fw-bold mb-1" style="font-family:'Outfit',sans-serif;letter-spacing:-0.03em;">
+        <span class="text-gradient-red">🏥 Hospitals &amp; Blood Banks</span>
+      </h1>
+      <p style="color:var(--text-muted);" class="small mb-0">Khulna region — KUET area facilities</p>
     </div>
   </div>
 
   <!-- Quick filter tabs -->
-  <div class="d-flex gap-2 mb-3">
+  <div class="d-flex gap-2 mb-4">
     <a href="hospitals.php<?= $filter_area ? '?area=' . urlencode($filter_area) : '' ?>"
-       class="btn btn-sm <?= !$bank_only ? 'btn-danger' : 'btn-outline-danger' ?>">
-      All Hospitals
+       class="btn btn-sm <?= !$bank_only ? 'btn-danger' : 'btn-outline-danger' ?> rounded-pill px-4 fw-bold">
+      All Facilities
     </a>
     <a href="hospitals.php?bank=1<?= $filter_area ? '&area=' . urlencode($filter_area) : '' ?>"
-       class="btn btn-sm <?= $bank_only ? 'btn-danger' : 'btn-outline-danger' ?>">
-      <i class="ti ti-droplet"></i> Has Blood Bank
+       class="btn btn-sm <?= $bank_only ? 'btn-danger' : 'btn-outline-danger' ?> rounded-pill px-4 fw-bold d-flex align-items-center gap-1">
+      <i class="ti ti-droplet"></i> Blood Banks Only
     </a>
   </div>
 
   <!-- Filters -->
-  <div class="card border-0 shadow-sm rounded-3 mb-4">
-    <div class="card-body p-3">
-      <form method="GET" action="hospitals.php" class="row g-2 align-items-end">
+  <div class="card border-0 shadow-sm rounded-3 mb-5" style="background:var(--bg-section);">
+    <div class="card-body p-4">
+      <form method="GET" action="hospitals.php" class="row g-3 align-items-end">
         <?php if ($bank_only): ?>
           <input type="hidden" name="bank" value="1">
         <?php endif; ?>
 
-        <div class="col-md-5 col-7">
-          <label class="form-label small fw-semibold mb-1">Filter by Area</label>
-          <select name="area" class="form-select form-select-sm">
+        <div class="col-md-6">
+          <label class="form-label">Filter by Area</label>
+          <select name="area" class="form-select" style="border-color:var(--border);">
             <option value="">All Areas</option>
             <?php
             $h_areas = mysqli_query($conn, "SELECT DISTINCT area FROM hospitals ORDER BY area");
@@ -77,60 +81,77 @@ require_once 'includes/header.php';
           </select>
         </div>
 
-        <div class="col-md-2 col-3">
-          <button type="submit" class="btn btn-danger btn-sm w-100">Filter</button>
+        <div class="col-md-3 col-6">
+          <button type="submit" class="btn btn-danger w-100 fw-semibold py-2">Apply Filter</button>
         </div>
-        <div class="col-md-2 col-2">
-          <a href="hospitals.php" class="btn btn-outline-secondary btn-sm w-100">Clear</a>
+        <div class="col-md-3 col-6">
+          <a href="hospitals.php" class="btn btn-outline-secondary w-100 py-2">Clear All</a>
         </div>
       </form>
     </div>
   </div>
 
-  <p class="text-muted small mb-3">
-    Showing <strong><?= $count ?></strong> facilit<?= $count !== 1 ? 'ies' : 'y' ?>
-    <?= $bank_only ? "· <span class='text-danger fw-semibold'>Blood banks only</span>" : '' ?>
+  <p style="color:var(--text-muted);" class="small mb-4">
+    Showing <strong style="color:var(--text-primary);"><?= $count ?></strong> facilit<?= $count !== 1 ? 'ies' : 'y' ?>
+    <?= $bank_only ? "· <span class='text-danger fw-bold'>Blood banks only</span>" : '' ?>
   </p>
 
   <!-- Hospital list -->
   <?php if ($count === 0): ?>
-    <div class="text-center py-5 text-muted">
-      <div class="fs-1 mb-3">🏥</div>
-      <p>No hospitals match your filters.</p>
-      <a href="hospitals.php" class="btn btn-outline-danger btn-sm">Clear filters</a>
+    <div class="empty-state py-5">
+      <div class="empty-icon">🏥</div>
+      <h5 class="fw-bold" style="font-family:'Outfit',sans-serif;">No facilities found</h5>
+      <p class="text-muted small">Try adjusting your area filter.</p>
+      <a href="hospitals.php" class="btn btn-outline-danger btn-sm rounded-pill px-4 mt-2">Clear filters</a>
     </div>
   <?php else: ?>
-    <div class="d-flex flex-column gap-3" id="hosp-list">
+    <div class="row g-4" id="hosp-list">
       <?php while ($h = mysqli_fetch_assoc($result)):
           $has_bank = (bool) $h['has_blood_bank'];
       ?>
-        <div class="card border-0 shadow-sm rounded-3 reveal-left">
-          <div class="card-body d-flex align-items-center gap-3 py-3">
-            <div class="rounded-3 bg-danger bg-opacity-10 d-flex align-items-center
-                        justify-content-center flex-shrink-0"
-                 style="width:50px;height:50px;font-size:1.5rem">
-              <i class="ti ti-building-hospital text-danger fs-4" aria-hidden="true"></i>
-            </div>
-
-            <div class="flex-grow-1">
-              <h6 class="fw-semibold mb-1"><?= htmlspecialchars($h['name']) ?></h6>
-              <div class="text-muted small">
-                📍 <?= htmlspecialchars($h['address']) ?>
-                &nbsp;·&nbsp;
-                🗺 <?= htmlspecialchars($h['area']) ?>
+        <div class="col-lg-6 reveal">
+          <div class="hospital-card h-100 p-4">
+            <div class="d-flex align-items-start gap-4">
+              <div class="hospital-icon">
+                 <i class="ti ti-building-hospital"></i>
               </div>
-            </div>
 
-            <div class="d-flex flex-column align-items-end gap-2 flex-shrink-0">
-              <span class="badge <?= $has_bank ? 'bg-success' : 'bg-secondary' ?>">
-                <?= $has_bank ? '✅ Has Blood Bank' : 'No Blood Bank' ?>
-              </span>
-              <?php if ($h['phone']): ?>
-                <a href="tel:<?= htmlspecialchars($h['phone']) ?>"
-                   class="btn btn-outline-danger btn-sm py-0 px-2 small">
-                  📞 <?= htmlspecialchars($h['phone']) ?>
-                </a>
-              <?php endif; ?>
+              <div class="flex-grow-1">
+                <div class="d-flex justify-content-between align-items-start mb-2 gap-2 flex-wrap">
+                  <h5 class="fw-bold mb-0" style="font-family:'Outfit',sans-serif;"><?= htmlspecialchars($h['name']) ?></h5>
+                  <span class="badge <?= $has_bank ? 'bg-success' : 'bg-secondary' ?> rounded-pill px-3 py-2 fs-6">
+                    <?= $has_bank ? '🩸 Has Blood Bank' : 'No Blood Bank' ?>
+                  </span>
+                </div>
+                
+                <div style="color:var(--text-muted);font-size:.9rem;" class="mb-3">
+                  <div class="d-flex align-items-center gap-2 mb-1">
+                    <i class="ti ti-map-pin"></i>
+                    <?= htmlspecialchars($h['address']) ?> 
+                  </div>
+                  <div class="d-flex align-items-center gap-2">
+                    <i class="ti ti-map"></i>
+                    Zone: <strong style="color:var(--text-primary);"><?= htmlspecialchars($h['area']) ?></strong>
+                  </div>
+                </div>
+
+                <div class="d-flex gap-2 flex-wrap mt-auto">
+                  <?php if ($h['phone']): ?>
+                    <a href="tel:<?= htmlspecialchars($h['phone']) ?>" class="btn-call py-2 px-4">
+                      <i class="ti ti-phone"></i> <?= htmlspecialchars($h['phone']) ?>
+                    </a>
+                  <?php endif; ?>
+                  
+                  <?php 
+                    $map_query = urlencode($h['name'] . ', ' . $h['address'] . ', Khulna'); 
+                  ?>
+                  <a href="https://www.google.com/maps/search/?api=1&query=<?= $map_query ?>" 
+                     target="_blank" rel="noopener" 
+                     class="btn btn-outline-secondary d-flex align-items-center gap-2 px-3 fw-semibold py-2" style="border-radius:.5rem;">
+                    <i class="ti ti-map-2"></i> View on Map
+                  </a>
+                </div>
+              </div>
             </div>
           </div>
         </div>
